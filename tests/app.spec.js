@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-const upstream = 'https://covid19.mathdro.id/api';
+const upstream = /^https:\/\/covid19\.mathdro\.id\/api(?:\/|$)/;
+const corsHeaders = { 'access-control-allow-origin': 'http://127.0.0.1:4173' };
 const totals = {
   confirmed: { value: 100 },
   recovered: { value: 80 },
@@ -11,7 +12,7 @@ const totals = {
 test('global and selected-country data render charts', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route(`${upstream}**`, async route => {
+  await page.route(upstream, async route => {
     const path = new URL(route.request().url()).pathname;
     const fixture = {
       '/api': totals,
@@ -20,10 +21,10 @@ test('global and selected-country data render charts', async ({ page }) => {
       '/api/countries/Test%20Country': totals,
     };
     if (!(path in fixture)) {
-      await route.fulfill({ status: 404 });
+      await route.fulfill({ status: 404, headers: corsHeaders });
       return;
     }
-    await route.fulfill({ json: fixture[path] });
+    await route.fulfill({ json: fixture[path], headers: corsHeaders });
   });
   await page.goto('/');
   await expect(page.getByText('Infected', { exact: true })).toBeVisible();
@@ -35,7 +36,7 @@ test('global and selected-country data render charts', async ({ page }) => {
 });
 
 test('API failure has a readable fallback', async ({ page }) => {
-  await page.route(`${upstream}**`, route => route.fulfill({ status: 503 }));
+  await page.route(upstream, route => route.fulfill({ status: 503, headers: corsHeaders }));
   await page.goto('/');
   await expect(page.getByRole('status')).toHaveText('COVID-19 data is currently unavailable.');
 });
