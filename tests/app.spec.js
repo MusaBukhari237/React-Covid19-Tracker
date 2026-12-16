@@ -11,9 +11,12 @@ const totals = {
 
 test('global and selected-country data render charts', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => { errors.push(error.message); console.error(error.stack); });
+  page.on('console', message => { if (message.type() === 'error') console.error(message.text()); });
+  page.on('requestfailed', request => console.error(request.url(), request.failure()));
   await page.route(upstream, async route => {
     const path = new URL(route.request().url()).pathname;
+    console.log('Mocked API path', path);
     const fixture = {
       '/api': totals,
       '/api/daily': [{ confirmed: { total: 100 }, deaths: { total: 20 }, reportDate: '2020-04-21' }],
@@ -27,10 +30,16 @@ test('global and selected-country data render charts', async ({ page }) => {
     await route.fulfill({ json: fixture[path], headers: corsHeaders });
   });
   await page.goto('/');
-  await expect(page.getByText('Infected', { exact: true })).toBeVisible();
+  await expect(page.getByText('Infected', { exact: true })).toBeVisible().catch(async error => {
+    console.error('Page after populated response', await page.locator('body').innerText());
+    throw error;
+  });
   await expect(page.locator('canvas')).toBeVisible();
   await page.getByRole('combobox').selectOption('Test Country');
-  await expect(page.getByText('Infected', { exact: true })).toBeVisible();
+  await expect(page.getByText('Infected', { exact: true })).toBeVisible().catch(async error => {
+    console.error('Page after populated response', await page.locator('body').innerText());
+    throw error;
+  });
   await expect(page.locator('canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });
