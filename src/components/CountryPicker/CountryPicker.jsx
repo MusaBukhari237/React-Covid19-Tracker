@@ -10,7 +10,11 @@ const Countries = ({ handleCountryChange }) => {
 
   useEffect(() => {
     const fetchAPI = async () => {
-      setCountries(await fetchCountries());
+      try {
+        setCountries(await fetchCountries());
+      } catch {
+        setCountries([]);
+      }
     };
 
     fetchAPI();

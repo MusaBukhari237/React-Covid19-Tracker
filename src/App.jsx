@@ -10,30 +10,39 @@ class App extends React.Component {
   state = {
     data: {},
     country: '',
+    unavailable: false,
 
   }
 
 
-  async componentDidMount() {
-    const data = await fetchData();
-
-    this.setState({ data });
+  componentDidMount() {
+    this.handleCountryChange('');
   }
 
   handleCountryChange = async (country) => {
-    const data = await fetchData(country);
-
-    this.setState({ data, country: country });
-  }
+    const request = {};
+    this.latestRequest = request;
+    this.setState({ unavailable: false, data: {}, country });
+    try {
+      const data = await fetchData(country);
+      if (this.latestRequest === request) {
+        this.setState({ data });
+      }
+    } catch {
+      if (this.latestRequest === request) {
+        this.setState({ unavailable: true });
+      }
+    }
+  };
 
   render() {
-    const { data, country } = this.state;
+    const { data, country, unavailable } = this.state;
 
     return (
       <div className={styles.container}>
         <img className={styles.image} src={image} alt="COVID-19" />
         <h4>By Musa Bukhari</h4>
-        <Cards data={data} />
+        {unavailable ? <p role="status">COVID-19 data is currently unavailable.</p> : <Cards data={data} />}
         <CountryPicker handleCountryChange={this.handleCountryChange} />
         <Chart data={data} country={country} /> 
       </div>

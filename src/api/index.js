@@ -1,39 +1,25 @@
-import axios from 'axios';
+const apiBase = 'https://covid19.mathdro.id/api';
 
-let url = 'https://covid19.mathdro.id/api';
-
-export const fetchData = async (country) => {
-  let changeableUrl = url;
-
-  if (country) {
-    changeableUrl = `${url}/countries/${country}`;
+async function getData(path = '') {
+  const response = await fetch(`${apiBase}${path}`);
+  if (!response.ok) {
+    throw new Error('The COVID-19 data service is unavailable.');
   }
+  return response.json();
+}
 
-  try {
-    let { data: { confirmed, recovered, deaths, lastUpdate } } = await axios.get(changeableUrl);
+export function fetchData(country) {
+  return getData(country ? `/countries/${encodeURIComponent(country)}` : '');
+}
 
-    return { confirmed, recovered, deaths, lastUpdate };
-  } catch (error) {
-    return error;
-  }
-};
+export async function fetchDailyData() {
+  const data = await getData('/daily');
+  return data.map(({ confirmed, deaths, reportDate: date }) => ({
+    confirmed: confirmed.total, deaths: deaths.total, date,
+  }));
+}
 
-export const fetchDailyData = async () => {
-  try {
-    const { data } = await axios.get(`${url}/daily`);
-
-    return data.map(({ confirmed, deaths, reportDate: date }) => ({ confirmed: confirmed.total, deaths: deaths.total, date }));
-  } catch (error) {
-    return error;
-  }
-};
-
-export const fetchCountries = async () => {
-  try {
-    const { data: { countries } } = await axios.get(`${url}/countries`);
-
-    return countries.map((country) => country.name);
-  } catch (error) {
-    return error;
-  }
-};
+export async function fetchCountries() {
+  const { countries } = await getData('/countries');
+  return countries.map(({ name }) => name);
+}
